@@ -2,7 +2,6 @@
 
 import os
 import posixpath
-import shutil
 import urllib.parse
 import urllib.request
 import uuid
@@ -13,6 +12,8 @@ from werkzeug.utils import secure_filename
 
 ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic"}
 MAX_RECEIPT_BYTES = 5 * 1024 * 1024
+MAX_BUNDLE_MEMBERS = 100
+MAX_BUNDLE_BYTES = 50 * 1024 * 1024
 
 
 class ReceiptError(Exception):
@@ -38,6 +39,10 @@ def save_upload(upload) -> str:
 
 def fetch_from_url(url: str) -> str:
     """Download an e-receipt (ride share, airline, hotel folio...) and store it like an upload."""
+    filename = posixpath.basename(urllib.parse.urlparse(url).path)
+    ext = os.path.splitext(filename)[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise ReceiptError(f"{ext or 'That file type'} is not a supported receipt format")
     try:
         with urllib.request.urlopen(url, timeout=10) as resp:
             data = resp.read(MAX_RECEIPT_BYTES + 1)
@@ -46,7 +51,6 @@ def fetch_from_url(url: str) -> str:
     if len(data) > MAX_RECEIPT_BYTES:
         raise ReceiptError("That receipt is larger than 5 MB")
 
-    filename = posixpath.basename(urllib.parse.urlparse(url).path) or "receipt.html"
     name = _unique_name(filename)
     with open(os.path.join(receipts_dir(), name), "wb") as fh:
         fh.write(data)
@@ -65,13 +69,19 @@ def extract_bundle(fileobj) -> list[str]:
         for info in archive.infolist():
             if info.is_dir() or info.filename.startswith("__MACOSX"):
                 continue
-            target = os.path.join(receipts_dir(), info.filename)
-            os.makedirs(os.path.dirname(target), exist_ok=True)
+            name = secure_filename(info.filename)
+            if not name:
+                continue
+            target = os.path.join(receipts_dir(), name)
             with archive.open(info) as src, open(target, "wb") as dst:
                 shutil.copyfileobj(src, dst)
-            names.append(info.filename)
+            names.append(name)
     return names
 
 
 def receipt_path(name: str) -> str:
-    return os.path.join(receipts_dir(), name)
+    base = os.path.realpath(receipts_dir())
+    path = os.path.realpath(os.path.join(base, name))
+    if path != base and not path.startswith(base + os.sep):
+        raise ReceiptError("Invalid receipt name")
+    return path
