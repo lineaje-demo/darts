@@ -16,14 +16,15 @@ python3 -m venv .venv
 .venv/bin/python app.py
 ```
 
-Open http://127.0.0.1:8080 and pick a persona:
+Open http://127.0.0.1:8080, enter the persona's demo password and pick who
+you want to be:
 
-| Persona | Role | Try |
-|---------|------|-----|
-| Alice Chen | Employee | Submit an expense, search, upload a zip of receipts |
-| Bob Rivera | Manager | Approvals, "Ask for more detail" |
-| Carol Diaz | Finance | Policy rules, Reports, CSV export, month-end pack |
-| Dan Okafor | Employee | Has a flagged travel expense |
+| Persona | Role | Demo password | Try |
+|---------|------|---------------|-----|
+| Alice Chen | Employee | `alice-summit-42` | Submit an expense, search, upload a zip of receipts |
+| Bob Rivera | Manager | `bob-approves-9` | Approvals, "Ask for more detail" |
+| Carol Diaz | Finance | `carol-closeout-1` | Policy rules, Reports, CSV export, month-end pack |
+| Dan Okafor | Employee | `dan-demos-5` | Has a flagged travel expense |
 
 The app starts with demo data. Delete the `instance/` folder to reset it.
 
