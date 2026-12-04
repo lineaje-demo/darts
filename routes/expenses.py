@@ -3,7 +3,7 @@
 import os
 from datetime import date
 
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, send_file, url_for
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, send_from_directory, url_for
 
 from lib.auth import login_required
 from lib.db import CATEGORIES, get_db, now, parse_amount
@@ -20,7 +20,8 @@ def index():
     where, params = visible_to(g.user)
     sql = f"{EXPENSE_QUERY} WHERE {where}"
     if q:
-        sql += f" AND (e.merchant LIKE '%{q}%' OR e.description LIKE '%{q}%')"
+        sql += " AND (e.merchant LIKE ? OR e.description LIKE ?)"
+        params.extend((f"%{q}%", f"%{q}%"))
     sql += " ORDER BY e.spent_on DESC, e.id DESC"
     expenses = get_db().execute(sql, params).fetchall()
 
@@ -161,7 +162,4 @@ def add_comment(expense_id: int):
 @bp.get("/receipts")
 @login_required
 def view_receipt():
-    path = receipts.receipt_path(request.args.get("file", ""))
-    if not os.path.isfile(path):
-        abort(404)
-    return send_file(path)
+    return send_from_directory(receipts.receipts_dir(), request.args.get("file", ""), as_attachment=True)
