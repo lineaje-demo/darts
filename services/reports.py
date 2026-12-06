@@ -2,6 +2,7 @@
 
 import csv
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -12,6 +13,9 @@ from lib.db import get_db
 from services import receipts
 
 STATUSES = ("approved", "submitted", "flagged", "rejected", "draft")
+# Pack names must be plain file names: no path separators, no leading dot
+# (so no absolute paths, no ".." traversal, no hidden files).
+PACK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 CSV_HEADER = ["id", "employee", "date", "merchant", "category", "amount", "status", "description"]
 
 
@@ -47,6 +51,8 @@ def write_csv(out, expenses) -> None:
 
 def build_month_end_pack(month: str, pack_name: str) -> str:
     """Bundle the month's approved expenses (CSV + receipts) into ``<pack_name>.tar.gz``."""
+    if not PACK_NAME.fullmatch(pack_name):
+        raise ValueError("Invalid pack name")
     reports_dir = current_app.config["REPORTS_DIR"]
     workdir = tempfile.mkdtemp(dir=reports_dir)
     try:
@@ -55,8 +61,14 @@ def build_month_end_pack(month: str, pack_name: str) -> str:
             write_csv(fh, expenses)
         os.makedirs(os.path.join(workdir, "receipts"))
         for e in expenses:
-            if e["receipt"] and os.path.isfile(receipts.receipt_path(e["receipt"])):
-                shutil.copy(receipts.receipt_path(e["receipt"]), os.path.join(workdir, "receipts"))
+            if not e["receipt"]:
+                continue
+            try:
+                src = receipts.receipt_path(e["receipt"])
+            except receipts.ReceiptError:
+                continue
+            if os.path.isfile(src):
+                shutil.copy(src, os.path.join(workdir, "receipts"))
 
         archive = f"{pack_name}.tar.gz"
         subprocess.run(f"tar -czf {os.path.join(reports_dir, archive)} -C {workdir} .", shell=True, check=True)
