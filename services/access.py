@@ -33,6 +33,21 @@ def can_approve(user, expense) -> bool:
     return user["role"] == "finance" or (user["role"] == "manager" and expense["manager_id"] == user["id"])
 
 
+def can_decide(user, expense) -> bool:
+    """Whether ``user`` may record an approve/reject decision on ``expense`` right now.
+
+    Mirrors the approval queue in routes.approvals.index: an expense can only be
+    decided while it is awaiting a decision -- ``submitted`` for managers, or
+    ``submitted``/``flagged`` for finance. Drafts must go through the owner's
+    submit flow (and the policy engine), and decided expenses are final.
+    """
+    if not can_approve(user, expense):
+        return False
+    if user["role"] == "finance":
+        return expense["status"] in ("submitted", "flagged")
+    return expense["status"] == "submitted"
+
+
 def get_expense_or_404(expense_id: int):
     expense = get_db().execute(f"{EXPENSE_QUERY} WHERE e.id = ?", (expense_id,)).fetchone()
     if expense is None or not can_view(g.user, expense):

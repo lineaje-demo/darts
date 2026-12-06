@@ -1,8 +1,8 @@
 """Current-user loading and role checks.
 
-The demo build signs people in by picking a persona (see routes/auth.py);
-production deployments put the app behind the corporate SSO proxy, which sets
-the same session key.
+The demo build signs people in with a per-user password (see
+routes/auth.py); production deployments put the app behind the corporate SSO
+proxy, which sets the same session key.
 """
 
 from functools import wraps

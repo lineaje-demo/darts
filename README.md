@@ -16,7 +16,8 @@ python3 -m venv .venv
 .venv/bin/python app.py
 ```
 
-Open http://127.0.0.1:8080 and pick a persona:
+Open http://127.0.0.1:8080, pick a persona, and enter its password
+(first name lowercased plus `-darts`, e.g. Alice signs in with `alice-darts`):
 
 | Persona | Role | Try |
 |---------|------|-----|

@@ -4,7 +4,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 
 from lib.auth import role_required
 from lib.db import get_db, now
-from services.access import EXPENSE_QUERY, can_approve, get_expense_or_404
+from services.access import EXPENSE_QUERY, can_approve, can_decide, get_expense_or_404
 from services.notify import build_reminder
 
 bp = Blueprint("approvals", __name__)
@@ -28,7 +28,7 @@ def index():
 def decide(expense_id: int):
     expense = get_expense_or_404(expense_id)
     decision = request.form.get("decision")
-    if not can_approve(g.user, expense) or decision not in DECISIONS:
+    if not can_decide(g.user, expense) or decision not in DECISIONS:
         abort(403)
 
     db = get_db()

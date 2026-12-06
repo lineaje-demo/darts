@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
 from flask import current_app, g
+from werkzeug.security import generate_password_hash
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -14,7 +15,8 @@ CREATE TABLE IF NOT EXISTS users (
     email       TEXT NOT NULL UNIQUE,
     role        TEXT NOT NULL,            -- employee | manager | finance
     title       TEXT NOT NULL DEFAULT '',
-    manager_id  INTEGER REFERENCES users(id)
+    manager_id  INTEGER REFERENCES users(id),
+    password_hash TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS expenses (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,11 +47,12 @@ CREATE TABLE IF NOT EXISTS rules (
 
 CATEGORIES = ("Travel", "Lodging", "Meals", "Transport", "Office", "Software", "Other")
 
+# id, name, email, role, title, manager_id, demo sign-in password
 USERS = [
-    (1, "Alice Chen", "alice@darts.test", "employee", "Account Executive", 2),
-    (2, "Bob Rivera", "bob@darts.test", "manager", "Sales Director", None),
-    (3, "Carol Diaz", "carol@darts.test", "finance", "Finance Controller", None),
-    (4, "Dan Okafor", "dan@darts.test", "employee", "Solutions Engineer", 2),
+    (1, "Alice Chen", "alice@darts.test", "employee", "Account Executive", 2, "Al!ce-trail-41"),
+    (2, "Bob Rivera", "bob@darts.test", "manager", "Sales Director", None, "B0b-harbor-92"),
+    (3, "Carol Diaz", "carol@darts.test", "finance", "Finance Controller", None, "Car0l-ledger-57"),
+    (4, "Dan Okafor", "dan@darts.test", "employee", "Solutions Engineer", 2, "D4n-signal-68"),
 ]
 
 # user_id, merchant, category, amount_cents, days_ago, description, status
@@ -97,7 +100,9 @@ def init_db(path: str) -> None:
 
 def _seed(conn: sqlite3.Connection) -> None:
     conn.executemany(
-        "INSERT INTO users (id, name, email, role, title, manager_id) VALUES (?, ?, ?, ?, ?, ?)", USERS
+        "INSERT INTO users (id, name, email, role, title, manager_id, password_hash)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [(*u[:-1], generate_password_hash(u[-1])) for u in USERS],
     )
     today = date.today()
     for user_id, merchant, category, cents, days_ago, description, status in EXPENSES:
